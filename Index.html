@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Folio is a calm, local-first Markdown notebook. Write, preview, and export pages without a server.">
+  <meta name="theme-color" content="#f1ece2">
+  <title>Folio · Markdown notebook</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23e85738'/%3E%3Cpath d='M22 46V18h22v7H30v5h11v7H30v9z' fill='%23fff8ef'/%3E%3C/svg%3E">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&amp;family=Fraunces:opsz,wght@9..144,500..700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bulma@1.0.4/css/bulma.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+  <link rel="stylesheet" href="Styles.css">
+
+  <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.3/html2pdf.bundle.min.js"></script>
+  <script defer src="App.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#markdownEditor">Skip to editor</a>
+
+  <div class="ambient ambient-one" aria-hidden="true"></div>
+  <div class="ambient ambient-two" aria-hidden="true"></div>
+
+  <header class="app-header">
+    <div class="brand" aria-label="Folio, Markdown notebook">
+      <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-feather-pointed"></i></span>
+      <span class="brand-copy">
+        <span class="brand-name">Folio<span class="brand-dot">.</span></span>
+        <span class="brand-tagline">Markdown notebook</span>
+      </span>
+    </div>
+
+    <div class="header-actions" role="toolbar" aria-label="Notebook actions">
+      <button type="button" class="button btn btn-soft" id="copyBtn" title="Copy all Markdown" aria-label="Copy all Markdown">
+        <span class="btn-glyph" aria-hidden="true"><i class="fa-regular fa-copy" id="copyIcon"></i></span>
+        <span class="btn-label" id="copyLabel">Copy text</span>
+      </button>
+
+      <button type="button" class="button btn btn-soft" id="importBtn" title="Import Markdown or ZIP files" aria-label="Import Markdown or ZIP files">
+        <span class="btn-glyph" aria-hidden="true"><i class="fa-solid fa-file-arrow-up"></i></span>
+        <span class="btn-label">Import</span>
+      </button>
+
+      <button type="button" class="button btn btn-soft" id="pagesToggle" aria-controls="pagesPanel" aria-expanded="true" title="Hide pages" aria-label="Hide pages">
+        <span class="btn-glyph" aria-hidden="true"><i class="fa-solid fa-table-columns"></i></span>
+        <span class="btn-label" id="pagesToggleLabel">Hide pages</span>
+      </button>
+
+      <button type="button" class="button btn btn-soft" id="previewToggle" aria-controls="previewPanel" aria-expanded="true" title="Hide preview" aria-label="Hide preview">
+        <span class="btn-glyph" aria-hidden="true"><i class="fa-solid fa-eye-slash" id="previewToggleIcon"></i></span>
+        <span class="btn-label" id="previewToggleLabel">Hide preview</span>
+      </button>
+
+      <div class="export-wrap" id="exportWrap">
+        <button type="button" class="button btn btn-primary" id="exportBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="exportMenu" title="Export this page">
+          <span class="btn-glyph" aria-hidden="true"><i class="fa-solid fa-arrow-down" id="exportIcon"></i></span>
+          <span id="exportLabel">Export</span>
+          <i class="fa-solid fa-chevron-down btn-caret" aria-hidden="true"></i>
+        </button>
+        <div class="export-menu" id="exportMenu" role="menu" aria-labelledby="exportBtn" hidden>
+          <p class="menu-label" id="exportPageLabel">Current page</p>
+          <button type="button" class="menu-item is-featured" role="menuitem" data-export="zip" aria-describedby="exportZipHelp">
+            <span class="menu-icon" aria-hidden="true"><i class="fa-solid fa-file-zipper"></i></span>
+            <span class="menu-copy"><strong>ZIP bundle</strong><small id="exportZipHelp">Markdown, HTML and images</small></span>
+          </button>
+          <button type="button" class="menu-item" role="menuitem" data-export="pdf">
+            <span class="menu-icon" aria-hidden="true"><i class="fa-solid fa-file-pdf"></i></span>
+            <span class="menu-copy"><strong>PDF document</strong><small>Clean, paginated A4 pages</small></span>
+          </button>
+          <button type="button" class="menu-item" role="menuitem" data-export="html">
+            <span class="menu-icon" aria-hidden="true"><i class="fa-solid fa-file-code"></i></span>
+            <span class="menu-copy"><strong>HTML page</strong><small>Self-contained and ready to share</small></span>
+          </button>
+          <button type="button" class="menu-item" role="menuitem" data-export="md">
+            <span class="menu-icon" aria-hidden="true"><i class="fa-brands fa-markdown"></i></span>
+            <span class="menu-copy"><strong>Markdown file</strong><small>Plain .md source</small></span>
+          </button>
+          <hr class="menu-divider" role="separator">
+          <p class="menu-label">Whole notebook</p>
+          <button type="button" class="menu-item" role="menuitem" data-export="notebook">
+            <span class="menu-icon" aria-hidden="true"><i class="fa-solid fa-box-archive"></i></span>
+            <span class="menu-copy"><strong>Notebook ZIP</strong><small>Every page and image in one file</small></span>
+          </button>
+        </div>
+      </div>
+
+      <span class="header-divider" aria-hidden="true"></span>
+
+      <button type="button" class="button btn btn-icon" id="themeToggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false">
+        <i class="fa-solid fa-moon" id="themeIcon" aria-hidden="true"></i>
+      </button>
+    </div>
+  </header>
+
+  <input type="file" id="importInput" class="visually-hidden" tabindex="-1" aria-hidden="true" accept=".md,.markdown,.mdown,.mkd,.txt,.zip,text/markdown,text/plain,application/zip" multiple>
+  <input type="file" id="imageInput" class="visually-hidden" tabindex="-1" aria-hidden="true" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/avif" multiple>
+
+  <noscript>
+    <p class="noscript-note">Folio is a browser-only notebook. Turn on JavaScript to write and preview pages.</p>
+  </noscript>
+
+  <main class="bento" id="workspace" aria-label="Notebook workspace">
+    <aside class="panel pages-panel" id="pagesPanel" aria-labelledby="pagesHeading">
+      <div class="pages-head">
+        <div class="pages-head-top">
+          <p class="eyebrow">Notebook</p>
+          <button type="button" class="button btn btn-icon btn-compact pages-collapse-btn" id="pagesCollapseBtn" aria-controls="pagesPanel" aria-expanded="true" aria-label="Hide pages" title="Hide pages">
+            <i class="fa-solid fa-angles-left" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="pages-head-main">
+          <h2 class="panel-title" id="pagesHeading">Pages <span class="count-badge" id="pageCount" aria-label="0 pages">0</span></h2>
+          <button type="button" class="button btn btn-new" id="newPageBtn" title="Create a new page">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i><span>New page</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="page-nav" aria-label="Notebook pages">
+        <ul class="page-list" id="pageList"></ul>
+      </nav>
+
+      <div class="pages-foot">
+        <div class="local-note">
+          <span class="local-icon" aria-hidden="true"><i class="fa-solid fa-shield-halved"></i></span>
+          <p><strong>Private by default</strong><span>Pages stay in this browser.</span></p>
+        </div>
+        <div class="storage-line"><span>Stored locally</span><span id="storageSize">—</span></div>
+      </div>
+    </aside>
+
+    <section class="panel editor-panel" id="editorPanel" aria-labelledby="editorHeading">
+      <header class="editor-head">
+        <div class="editor-title-row">
+          <span class="page-index" id="pageIndex">Page 01</span>
+          <label class="visually-hidden" for="pageTitle">Page title</label>
+          <input class="page-title-input" id="pageTitle" type="text" maxlength="80" placeholder="Untitled page" autocomplete="off" spellcheck="false">
+          <span class="save-state" id="saveState" role="status" aria-live="polite" title="Saved in this browser">
+            <i class="fa-solid fa-circle-check" id="saveIcon" aria-hidden="true"></i><span id="saveStateText">Saved</span>
+          </span>
+        </div>
+        <h2 class="visually-hidden" id="editorHeading">Markdown editor</h2>
+
+        <div class="editor-toolbar" id="editorToolbar" role="toolbar" aria-label="Markdown formatting" aria-controls="markdownEditor">
+          <div class="tool-group">
+            <button type="button" class="tool-btn" data-action="h1" title="Heading 1" aria-label="Heading 1"><span class="tool-text" aria-hidden="true">H1</span></button>
+            <button type="button" class="tool-btn" data-action="h2" title="Heading 2" aria-label="Heading 2"><span class="tool-text" aria-hidden="true">H2</span></button>
+          </div>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <div class="tool-group">
+            <button type="button" class="tool-btn" data-action="bold" title="Bold (Ctrl/⌘ B)" aria-label="Bold"><i class="fa-solid fa-bold" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="italic" title="Italic (Ctrl/⌘ I)" aria-label="Italic"><i class="fa-solid fa-italic" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="strike" title="Strikethrough" aria-label="Strikethrough"><i class="fa-solid fa-strikethrough" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="code" title="Inline code" aria-label="Inline code"><i class="fa-solid fa-code" aria-hidden="true"></i></button>
+          </div>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <div class="tool-group">
+            <button type="button" class="tool-btn" data-action="quote" title="Blockquote" aria-label="Blockquote"><i class="fa-solid fa-quote-left" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="ul" title="Bulleted list" aria-label="Bulleted list"><i class="fa-solid fa-list-ul" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="ol" title="Numbered list" aria-label="Numbered list"><i class="fa-solid fa-list-ol" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="task" title="Task list" aria-label="Task list"><i class="fa-solid fa-square-check" aria-hidden="true"></i></button>
+          </div>
+          <span class="tool-sep" aria-hidden="true"></span>
+          <div class="tool-group">
+            <button type="button" class="tool-btn" data-action="link" title="Link (Ctrl/⌘ K)" aria-label="Insert link"><i class="fa-solid fa-link" aria-hidden="true"></i></button>
+            <button type="button" class="tool-btn" data-action="image" title="Insert image" aria-label="Insert image"><i class="fa-regular fa-image" aria-hidden="true"></i></button>
+          </div>
+        </div>
+      </header>
+
+      <div class="editor-wrap" id="editorWrap">
+        <label class="visually-hidden" for="markdownEditor">Markdown text</label>
+        <textarea id="markdownEditor" class="markdown-input" spellcheck="true" placeholder="Write your Markdown here…" autocomplete="off" autocapitalize="sentences"></textarea>
+        <div class="drop-hint" id="dropHint" aria-hidden="true">
+          <i class="fa-solid fa-cloud-arrow-down"></i>
+          <span>Drop images or Markdown files here</span>
+        </div>
+      </div>
+
+      <footer class="editor-foot">
+        <div class="foot-group">
+          <span class="foot-chip"><i class="fa-brands fa-markdown" aria-hidden="true"></i> Markdown</span>
+          <span class="foot-meta" id="positionInfo">Ln 1, Col 1</span>
+        </div>
+        <div class="foot-group">
+          <span class="foot-meta" id="wordCountFoot">0 words</span>
+          <span class="dot-sep" aria-hidden="true">·</span>
+          <span class="foot-meta" id="charCountFoot">0 characters</span>
+        </div>
+      </footer>
+    </section>
+
+    <section class="panel preview-panel" id="previewPanel" aria-labelledby="previewHeading">
+      <header class="preview-head">
+        <div>
+          <p class="eyebrow">Live output</p>
+          <h2 class="panel-title" id="previewHeading">Preview <span class="live-badge"><span class="live-dot" aria-hidden="true"></span>Live</span></h2>
+        </div>
+        <button type="button" class="button btn btn-icon btn-compact" id="previewCollapseBtn" aria-label="Collapse preview" title="Collapse preview">
+          <i class="fa-solid fa-angles-right" aria-hidden="true"></i>
+        </button>
+      </header>
+
+      <div class="preview-scroll" id="previewScroll" tabindex="0" aria-label="Rendered Markdown preview">
+        <article class="prose" id="previewContent"></article>
+        <div class="empty-preview" id="emptyPreview" hidden>
+          <span class="empty-icon" aria-hidden="true"><i class="fa-regular fa-file-lines"></i></span>
+          <h3>Nothing to preview yet</h3>
+          <p>Start typing in the editor and your formatted page will appear here.</p>
+        </div>
+      </div>
+
+      <footer class="preview-foot">
+        <span><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> Updates as you type</span>
+        <span id="previewCountLabel">No content yet</span>
+      </footer>
+    </section>
+
+    <aside class="rail" aria-label="Writing insights">
+      <section class="panel pulse-card" aria-labelledby="pulseHeading">
+        <p class="eyebrow">At a glance</p>
+        <h2 class="panel-title" id="pulseHeading">Writing pulse</h2>
+        <div class="pulse-number"><strong id="statWords">0</strong><span>words</span></div>
+        <div class="pulse-grid">
+          <div><span class="stat-label">Read time</span><strong class="stat-value" id="statRead">0 min</strong></div>
+          <div><span class="stat-label">Lines</span><strong class="stat-value" id="statLines">0</strong></div>
+        </div>
+      </section>
+
+      <section class="panel outline-card" aria-labelledby="outlineHeading">
+        <div class="outline-head">
+          <p class="eyebrow">Structure</p>
+          <h2 class="panel-title" id="outlineHeading">Outline</h2>
+        </div>
+        <nav class="outline-nav" id="outlineNav" aria-label="Page outline" hidden>
+          <ol class="outline-list" id="outlineList"></ol>
+        </nav>
+        <p class="outline-empty" id="outlineEmpty">Add headings to see the structure of this page.</p>
+      </section>
+
+      <section class="panel tip-card" aria-labelledby="tipHeading">
+        <span class="tip-icon" aria-hidden="true"><i class="fa-regular fa-lightbulb"></i></span>
+        <div>
+          <h2 class="tip-title" id="tipHeading">Quick tip</h2>
+          <p>Select text and press Ctrl/⌘ + B to make it bold, or drop an image to add it to this page.</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <div class="toast-region" id="toastRegion" role="status" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>
